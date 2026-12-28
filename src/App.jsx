@@ -17,30 +17,30 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-800">
+    <div className="min-h-screen bg-stone-50 font-sans text-stone-800">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-orange-700 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Skip to content
       </a>
 
       {/* Top bar */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-stone-200 bg-stone-50">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => navigate(DEFAULT_PAGE_ID)}
-            className="flex items-center gap-2.5 rounded-lg text-left"
+            className="flex items-center gap-2.5 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-700"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-700 text-white">
               <Icon name="fork" className="h-5 w-5" />
             </span>
             <span className="leading-tight">
-              <span className="block text-base font-bold tracking-tight text-slate-900">
+              <span className="block text-base font-bold tracking-tight text-stone-900">
                 ForkFix
               </span>
-              <span className="hidden text-xs text-slate-500 sm:block">
+              <span className="hidden text-xs text-stone-600 sm:block">
                 Sync your fork, understand conflicts
               </span>
             </span>
@@ -52,7 +52,7 @@ export default function App() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+            className="rounded-lg p-2 text-stone-700 hover:bg-stone-200/70 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 lg:hidden"
           >
             <Icon name={menuOpen ? 'close' : 'menu'} />
           </button>
@@ -62,7 +62,7 @@ export default function App() {
         {menuOpen && (
           <div
             id="mobile-menu"
-            className="border-t border-slate-200 bg-white px-4 py-5 sm:px-6 lg:hidden"
+            className="border-t border-stone-200 bg-stone-50 px-4 py-5 sm:px-6 lg:hidden"
           >
             <Sidebar activeId={activeId} onNavigate={navigate} />
           </div>
@@ -71,7 +71,7 @@ export default function App() {
 
       <div className="mx-auto flex max-w-7xl">
         {/* Desktop sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-slate-200 lg:block">
+        <aside className="hidden w-64 shrink-0 border-r border-stone-200 lg:block">
           <div className="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto px-4 py-8">
             <Sidebar activeId={activeId} onNavigate={navigate} />
           </div>
@@ -83,21 +83,21 @@ export default function App() {
           className="min-w-0 flex-1 px-6 py-10 sm:px-10 lg:px-14"
         >
           <div className="mx-auto max-w-3xl">
-            <div className="mb-8 border-b border-slate-200 pb-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+            <div className="mb-8 border-b border-stone-200 pb-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-orange-700">
                 {page.group}
               </p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
                 {page.title}
               </h1>
-              <p className="mt-2 text-base leading-relaxed text-slate-600">
+              <p className="mt-2 text-base leading-relaxed text-stone-600">
                 {page.summary}
               </p>
             </div>
 
-            <PageComponent />
+            <PageComponent onNavigate={navigate} />
 
-            <p className="mt-12 border-t border-slate-200 pt-6 text-xs leading-relaxed text-slate-400">
+            <p className="mt-12 border-t border-stone-200 pt-6 text-xs leading-relaxed text-stone-500">
               ForkFix is a learning tool. It never runs Git for you and never
               changes your repositories.
             </p>
