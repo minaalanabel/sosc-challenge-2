@@ -1,5 +1,52 @@
 // Reads Git conflict markers out of a pasted file and explains each side.
 // Pure functions only: text in, plain objects out.
+//
+// Git always writes the side it calls "ours" between <<<<<<< and =======,
+// and the side it calls "theirs" between ======= and >>>>>>>. Who those
+// sides really are depends on what Git is doing:
+//
+//   merge:  ours = your branch,     theirs = what you are merging in
+//   rebase: ours = upstream (HEAD), theirs = your commit being replayed
+//
+// So the parser keeps the marker order (current = ours, incoming = theirs)
+// and attaches plain-language roles for the chosen mode.
+
+export const DEFAULT_MODE = 'merge'
+
+const ROLES = {
+  merge: {
+    current: {
+      title: 'Your side (current)',
+      name: 'Your side',
+      lower: 'your side',
+      kindShort: 'You',
+      kindLower: 'you',
+    },
+    incoming: {
+      title: 'Incoming side',
+      name: 'The incoming side',
+      lower: 'the incoming side',
+      kindShort: 'Incoming',
+      kindLower: 'incoming',
+    },
+  },
+  rebase: {
+    current: {
+      title: 'Upstream (rebasing onto)',
+      name: 'Upstream',
+      lower: 'upstream',
+      kindShort: 'Upstream',
+      kindLower: 'upstream',
+    },
+    incoming: {
+      title: 'Your commit being replayed',
+      name: 'Your commit',
+      lower: 'your commit',
+      kindShort: 'Your commit',
+      kindLower: 'your commit',
+    },
+  },
+}
 
 // A marker line is exactly seven marker characters, optionally followed
 // by a space and a label. The "=======" separator never has a label.
@@ -94,11 +141,16 @@ function describeChange(side, base, hasBase) {
 }
 
 // A short name and explanation for why Git stopped at this block.
-function classifyConflict({ current, incoming, base, hasBase, spansWholeFile }) {
+// `roles` tells us what to call the <<<<<<< side and the >>>>>>> side.
+function classifyConflict(
+  { current, incoming, base, hasBase, spansWholeFile },
+  roles,
+) {
   if (current.length === 0 && incoming.length === 0) {
     return {
       kind: 'Both sides emptied this spot',
-      detail: 'Neither side has any lines inside this conflict. If you want the lines gone, just delete the markers.',
+      detail:
+        'Neither side has any lines inside this conflict. If you want the lines gone, just delete the markers.',
     }
   }
 
@@ -106,45 +158,40 @@ function classifyConflict({ current, incoming, base, hasBase, spansWholeFile }) 
     if (spansWholeFile) {
       return {
         kind: 'Both added the file',
-        detail:
-          'Both branches created this file with different content. Git cannot tell which version is right, so it put both versions in the file.',
+        detail: `${roles.current.name} and ${roles.incoming.lower} both created this file with different content. Git could not tell which version to keep, so it put both versions in the file.`,
       }
     }
     if (current.length === 0 || incoming.length === 0) {
       return {
         kind: 'Likely edit vs delete',
         detail:
-          'One side has content here and the other side has nothing. Usually that means one side deleted these lines while the other side changed or kept them.',
+          'Only one side has content here and the other side has none. Usually that means one side deleted these lines while the other changed or kept them. Compare the two panels below.',
       }
     }
     return {
       kind: 'Both changed the same lines',
-      detail:
-        'Both sides have different content in this spot, and Git could not tell which one to keep. Compare the two columns below.',
+      detail: `${roles.current.name} and ${roles.incoming.lower} have different content in this spot, and Git could not tell which one to keep. Compare the two panels below.`,
     }
   }
 
   if (base.length === 0) {
     return {
       kind: 'Both added lines here',
-      detail:
-        'Both sides added new lines in the same place. Git does not know which addition you want, or in what order they should go.',
+      detail: `${roles.current.name} and ${roles.incoming.lower} both added new lines in the same place. Git does not know which addition you want, or in what order they should go.`,
     }
   }
 
   if (current.length === 0) {
     return {
-      kind: 'You deleted, incoming changed',
-      detail:
-        'Your side removed the original lines, while the incoming side changed them. Decide whether the deletion wins or the incoming edit should survive.',
+      kind: `${roles.current.kindShort} deleted, ${roles.incoming.kindLower} changed`,
+      detail: `${roles.current.name} removed the original lines, while ${roles.incoming.lower} changed them. Decide whether the deletion should win or the change should survive.`,
     }
   }
 
   if (incoming.length === 0) {
     return {
-      kind: 'Incoming deleted, you changed',
-      detail:
-        'The incoming side removed the original lines, while your side changed them. Decide whether the deletion wins or your edit should survive.',
+      kind: `${roles.incoming.kindShort} deleted, ${roles.current.kindLower} changed`,
+      detail: `${roles.incoming.name} removed the original lines, while ${roles.current.lower} changed them. Decide whether the deletion should win or the change should survive.`,
     }
   }
 
@@ -156,15 +203,13 @@ function classifyConflict({ current, incoming, base, hasBase, spansWholeFile }) 
   if (currentOnlyAdded && incomingOnlyAdded) {
     return {
       kind: 'Both added lines here',
-      detail:
-        'Both sides added new lines in the same place. Git does not know which addition you want, or in what order they should go.',
+      detail: `${roles.current.name} and ${roles.incoming.lower} both added new lines in the same place. Git does not know which addition you want, or in what order they should go.`,
     }
   }
 
   return {
     kind: 'Both changed the same lines',
-    detail:
-      'Both sides edited the original lines differently. Look at each side against the base, then keep whichever version (or mix) is right.',
+    detail: `${roles.current.name} and ${roles.incoming.lower} edited the same original lines differently. Compare each side against the base, then keep whichever version (or a mix of both) is right.`,
   }
 }
 
@@ -179,6 +224,8 @@ function buildConflict({
   current,
   base,
   incoming,
+  mode,
+  roles,
 }) {
   const partial = {
     id: index + 1,
@@ -186,6 +233,8 @@ function buildConflict({
     endLine: endLine + 1,
     spansWholeFile: false,
     hasBase,
+    mode,
+    roles,
     labels: {
       current: currentLabel,
       incoming: incomingLabel,
@@ -196,7 +245,7 @@ function buildConflict({
     incoming,
   }
 
-  const { kind, detail } = classifyConflict(partial)
+  const { kind, detail } = classifyConflict(partial, roles)
 
   return {
     ...partial,
@@ -209,7 +258,10 @@ function buildConflict({
   }
 }
 
-export function parseConflicts(text) {
+// options.mode: 'merge' (default) or 'rebase'.
+export function parseConflicts(text, options = {}) {
+  const mode = options.mode === 'rebase' ? 'rebase' : DEFAULT_MODE
+  const roles = ROLES[mode]
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
   const conflicts = []
   let outsideLines = 0
@@ -292,6 +344,8 @@ export function parseConflicts(text) {
         current: sides.current,
         base: hasBase ? sides.base : null,
         incoming: sides.incoming,
+        mode,
+        roles,
       }),
     )
 
@@ -309,11 +363,11 @@ export function parseConflicts(text) {
       .every((line) => line.trim() === '')
     only.spansWholeFile = blankBefore && blankAfter
     if (only.spansWholeFile) {
-      const { kind, detail } = classifyConflict(only)
+      const { kind, detail } = classifyConflict(only, roles)
       only.kind = kind
       only.detail = detail
     }
   }
 
-  return { ok: true, conflicts, outsideLines }
+  return { ok: true, mode, conflicts, outsideLines }
 }

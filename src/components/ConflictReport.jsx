@@ -1,12 +1,15 @@
 // Turns the result of parseConflicts() into readable cards.
 
+// Emerald always means "your side" and rose always means "the other side".
+// In a rebase the marker order is flipped (upstream is on top), so the two
+// tones swap which marker side they belong to.
 const TONES = {
-  current: {
+  yourSide: {
     panel: 'border-emerald-300 bg-emerald-50',
     dot: 'bg-emerald-600',
     title: 'text-emerald-900',
   },
-  incoming: {
+  otherSide: {
     panel: 'border-rose-300 bg-rose-50',
     dot: 'bg-rose-600',
     title: 'text-rose-900',
@@ -18,6 +21,11 @@ const TONES = {
   },
 }
 
+const SIDE_TONES = {
+  merge: { current: 'yourSide', incoming: 'otherSide' },
+  rebase: { current: 'otherSide', incoming: 'yourSide' },
+}
+
 function Code({ children }) {
   return (
     <code className="rounded bg-stone-200/80 px-1 py-0.5 font-mono text-[0.85em] text-stone-900">
@@ -26,15 +34,52 @@ function Code({ children }) {
   )
 }
 
+const NEXT_STEPS = {
+  merge: {
+    first:
+      'Keep your lines, take the incoming lines, or edit a mix of both. You can choose differently for every block.',
+    third: 'Save the file, stage it and commit.',
+    commands:
+      'git add path/to/the-file\ngit status   # the file should leave "Unmerged paths"\ngit commit   # finishes the merge or git pull',
+    note: (
+      <>
+        Repeat from step 1 for any other conflicted files. Need to back out?{' '}
+        <Code>git merge --abort</Code> restores your branch to how it was
+        before the merge.
+      </>
+    ),
+  },
+  rebase: {
+    first:
+      "Keep upstream's lines, keep your commit's change, or combine both. You can choose differently for every block.",
+    third: 'Save the file, stage it and continue the rebase.',
+    commands:
+      'git add path/to/the-file\ngit status   # the file should leave "Unmerged paths"\ngit rebase --continue',
+    note: (
+      <>
+        Do not run <Code>git commit</Code> here — Git creates the commit from
+        your original one and reuses its message. If an editor opens, save and
+        close it. Repeat for every commit the rebase stops on. Need to back
+        out? <Code>git rebase --abort</Code> puts your branch back where it was
+        before the rebase.
+      </>
+    ),
+  },
+}
+
 function SidePanel({ tone, title, label, caption, lines }) {
   const style = TONES[tone]
 
   return (
     <div className={`flex min-w-0 flex-col rounded-lg border ${style.panel}`}>
       <div className="border-b border-black/5 px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
-          <p className={`text-sm font-semibold ${style.title}`}>{title}</p>
+        <div className="flex items-start gap-2">
+          <span
+            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${style.dot}`}
+          />
+          <p className={`text-sm font-semibold leading-snug ${style.title}`}>
+            {title}
+          </p>
         </div>
         <p
           className="mt-0.5 truncate font-mono text-xs text-stone-600"
@@ -81,8 +126,11 @@ function ConflictCard({ conflict, total }) {
     kind,
     detail,
     changes,
+    mode,
+    roles,
   } = conflict
 
+  const tones = SIDE_TONES[mode] ?? SIDE_TONES.merge
   const lineRange =
     startLine === endLine ? `Line ${startLine}` : `Lines ${startLine}–${endLine}`
 
@@ -116,8 +164,8 @@ function ConflictCard({ conflict, total }) {
             />
           )}
           <SidePanel
-            tone="current"
-            title="Your side (current)"
+            tone={tones.current}
+            title={roles.current.title}
             label={labels.current}
             caption={
               <>
@@ -130,8 +178,8 @@ function ConflictCard({ conflict, total }) {
             lines={current}
           />
           <SidePanel
-            tone="incoming"
-            title="Incoming side"
+            tone={tones.incoming}
+            title={roles.incoming.title}
             label={labels.incoming}
             caption={
               <>
@@ -167,7 +215,9 @@ function BaseTip() {
   )
 }
 
-function NextSteps() {
+function NextSteps({ mode }) {
+  const steps = NEXT_STEPS[mode] ?? NEXT_STEPS.merge
+
   return (
     <section className="rounded-xl border border-stone-200 bg-stone-100 p-5">
       <h2 className="text-base font-semibold text-stone-900">
@@ -178,8 +228,7 @@ function NextSteps() {
           <span className="font-semibold text-stone-900">
             1. Pick the result for each block.
           </span>{' '}
-          Keep your lines, take the incoming lines, or edit a mix of both by
-          hand. You can choose differently for every block.
+          {steps.first}
         </li>
         <li>
           <span className="font-semibold text-stone-900">
@@ -191,18 +240,17 @@ function NextSteps() {
         </li>
         <li>
           <span className="font-semibold text-stone-900">
-            3. Save the file, then stage it and finish.
+            3. {steps.third}
           </span>
         </li>
       </ol>
 
       <pre className="mt-4 overflow-x-auto rounded-lg bg-stone-900 px-4 py-3 font-mono text-xs leading-relaxed text-stone-100">
-        {'git add path/to/the-file\ngit status   # the file should leave "Unmerged paths"\ngit commit   # finishes a merge or git pull'}
+        {steps.commands}
       </pre>
 
       <p className="mt-3 text-xs leading-relaxed text-stone-600">
-        In the middle of a <Code>git rebase</Code>? Stage the file and run{' '}
-        <Code>git rebase --continue</Code> instead of <Code>git commit</Code>.
+        {steps.note}
       </p>
     </section>
   )
@@ -250,6 +298,7 @@ export default function ConflictReport({ report }) {
 
   const total = report.conflicts.length
   const anyTwoWay = report.conflicts.some((conflict) => !conflict.hasBase)
+  const mode = report.mode ?? 'merge'
 
   return (
     <div className="space-y-6">
@@ -268,7 +317,7 @@ export default function ConflictReport({ report }) {
       </div>
 
       {anyTwoWay && <BaseTip />}
-      <NextSteps />
+      <NextSteps mode={mode} />
     </div>
   )
 }
