@@ -76,9 +76,11 @@ export default function ConflictPage() {
     setSubmitted(input)
   }
 
+  // Filling the box never explains by itself: the user still has to press
+  // "Explain this conflict".
   function loadExample(key) {
     setInput(EXAMPLES[key])
-    setSubmitted(EXAMPLES[key])
+    setSubmitted(null)
   }
 
   function clear() {

@@ -15,7 +15,7 @@ function plural(count, word) {
 
 function InlineCode({ children }) {
   return (
-    <code className="rounded bg-stone-200/80 px-1 py-0.5 font-mono text-[0.85em] text-stone-900">
+    <code className="break-all rounded bg-stone-200/80 px-1 py-0.5 font-mono text-[0.85em] text-stone-900">
       {children}
     </code>
   )
@@ -136,7 +136,7 @@ export default function ForkReport({ result, onOpenWalkthrough }) {
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
               Fork checked
             </p>
-            <p className="mt-1 truncate text-lg font-semibold text-stone-900">
+            <p className="mt-1 break-words text-lg font-semibold text-stone-900">
               <RepoName repo={fork} />
             </p>
             <p className="mt-1 text-sm text-stone-600">

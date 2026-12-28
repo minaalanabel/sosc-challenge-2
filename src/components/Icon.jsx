@@ -22,13 +22,6 @@ const PATHS = {
       <path d="M3 6h.01M3 12h.01M3 18h.01" />
     </>
   ),
-  playground: (
-    <>
-      <path d="M10 2v7.5a2 2 0 0 1-.2.9l-5.1 10.1a1 1 0 0 0 .9 1.5h12.8a1 1 0 0 0 .9-1.5l-5.1-10.1a2 2 0 0 1-.2-.9V2" />
-      <path d="M8.5 2h7" />
-      <path d="M7 16h10" />
-    </>
-  ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
 }

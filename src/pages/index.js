@@ -1,6 +1,5 @@
 import ConflictPage from './ConflictPage'
 import ForkCheckPage from './ForkCheckPage'
-import PlaygroundPage from './PlaygroundPage'
 import WalkthroughPage from './WalkthroughPage'
 
 // One entry per page in the app. The sidebar and the main area
@@ -33,18 +32,8 @@ export const PAGES = [
     icon: 'walkthrough',
     title: 'Sync your fork, step by step',
     summary:
-      'Follow the four commands that bring upstream changes into your fork, and watch what each one does to your local copy, your fork and the original repo.',
+      'The commands that bring upstream changes into your fork, one copyable command at a time, with a plain-language note on what each one does.',
     component: WalkthroughPage,
-  },
-  {
-    id: 'playground',
-    nav: 'Playground',
-    group: 'Learn by doing',
-    icon: 'playground',
-    title: 'Conflict playground',
-    summary:
-      'Practice on safe, made-up conflicts. Pick what to keep for each one, finish the merge, and see why Git needed your help in the first place.',
-    component: PlaygroundPage,
   },
 ]
 

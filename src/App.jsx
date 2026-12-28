@@ -62,7 +62,7 @@ export default function App() {
         {menuOpen && (
           <div
             id="mobile-menu"
-            className="border-t border-stone-200 bg-stone-50 px-4 py-5 sm:px-6 lg:hidden"
+            className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-stone-200 bg-stone-50 px-4 py-5 sm:px-6 lg:hidden"
           >
             <Sidebar activeId={activeId} onNavigate={navigate} />
           </div>
